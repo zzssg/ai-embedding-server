@@ -1,0 +1,60 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.2.5'
+    id 'io.spring.dependency-management' version '1.1.4'
+    id 'com.google.cloud.tools.jib' version '3.5.3'
+}
+
+group = 'org.zzssg.ai'
+version = '0.0.1'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // ONNX Runtime
+    implementation 'com.microsoft.onnxruntime:onnxruntime:1.24.2'
+
+    // HuggingFace Tokenizers via DJL
+    implementation 'ai.djl.huggingface:tokenizers:0.36.0'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+bootJar {
+    archiveFileName = 'embedding-server.jar'
+}
+
+jib {
+    from {
+        image = 'eclipse-temurin:21-jre'
+    }
+
+    to {
+        image = 'embedding-server:latest'
+    }
+
+    container {
+        ports = ['3000']
+        jvmFlags = ['-Xms2g', '-Xmx4g', '-XX:+UseParallelGC']
+        workingDirectory = '/app'
+        creationTime = 'USE_CURRENT_TIMESTAMP'
+    }
+
+    extraDirectories {
+        paths {
+            path {
+                from = file('models')
+                into = '/app/models'
+            }
+        }
+    }
+}
